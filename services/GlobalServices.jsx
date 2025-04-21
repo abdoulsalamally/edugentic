@@ -33,8 +33,11 @@ export const AImodel = async (topic, coachingOption, lastTwoConveration) => {
                 ],
             });
 
-            console.log('AI Model', completion.choices[0]?.message);
-            return completion.choices[0]?.message;
+            if (!completion || !completion.choices || !completion.choices[0]?.message) {
+                throw new Error('Invalid response from AI model.');
+            }
+            console.log('AI Model', completion.choices[0].message);
+            return completion.choices[0].message;
         } catch (apiError) {
             console.error('API Error:', apiError.response?.data || apiError.message);
             throw new Error('Failed to fetch AI model response. Please check your OpenRouter settings.');
@@ -49,7 +52,10 @@ export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversa
     try {
         const option = CoachingOptions?.find(item => item.name === coachingOption);
         if (!option) {
-            throw new Error(`Coaching option"${coachingOption}" not found.`);
+        const PROMPT = option.summeryPrompt;
+        if (!PROMPT) {
+            throw new Error(`Summary prompt not found for coaching option "${coachingOption}".`);
+        }
         }
 
         const PROMPT = (option.summeryPrompt);

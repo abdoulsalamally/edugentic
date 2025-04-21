@@ -23,7 +23,7 @@ function FeatureAssistants() {
         <h2 className='text-3xl font-bold'>Welcome back, {user?.displayName} </h2>
     </div>
     <ProfileDialog>
-    <Button>Profile</Button>
+    <Button className="cursor-pointer">Profile</Button>
     </ProfileDialog>
     </div>
 

@@ -26,6 +26,7 @@ function Credits() {
             <Image src={user?.profileImageUrl}
             width={60} height={60}
             className='rounded-full'
+            alt="Profile_image"
             />
             <div>
               <h2 className='text-lg font-bold'>{user?.displayName}</h2>
