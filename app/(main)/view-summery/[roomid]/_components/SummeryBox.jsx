@@ -1,8 +1,12 @@
 import React from 'react'
+import ReactMarkdown from 'react-markdown'
 
-function SummeryBox() {
+function SummeryBox({summery}) {
   return (
-    <div>SummeryBox</div>
+    <div className='h-[60vh] overflow-y-auto'>
+      <ReactMarkdown className='text-base/8'>{summery}</ReactMarkdown>
+      
+    </div>
   )
 }
 

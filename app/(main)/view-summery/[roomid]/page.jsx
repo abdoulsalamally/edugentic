@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import React from 'react'
 import ChatBox from '../../discussion_room/[roomid]/_components/ChatBox'
+import SummeryBox from './_components/SummeryBox'
 
 function ViewSummery() {
   
@@ -23,7 +24,7 @@ const GetAbstractImages = (option) => {
 
 
     return (
-        <div>
+        <div className='-mt-10'> 
     <div className='flex justify-between items-end'>
         <div className='flex gap-7 items-center'>
             <Image src={GetAbstractImages(DiscussionRoomData?.coachingOption)} alt='abstract'
@@ -42,10 +43,13 @@ const GetAbstractImages = (option) => {
 
 <div className='grid grid-cols-1 lg:grid-cols-4 gap-5 mt-5'>
     <div className='col-span-3'>
-
+        <h2 className='text-lg font-bold mb-6'>Summary of your conversation</h2>
+        <SummeryBox summery={DiscussionRoomData?.summery} />
     </div>
 
     <div className='col-span-2'>
+    <h2 className='text-lg font-bold mb-6'>Your conversation</h2>
+
      {DiscussionRoomData?.conversation && <ChatBox conversation={DiscussionRoomData?.conversation}
             coachingOption={DiscussionRoomData?.coachingOption}
             enableFeedbackNotes={false}

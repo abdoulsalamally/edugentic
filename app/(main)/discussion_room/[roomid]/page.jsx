@@ -10,9 +10,10 @@ import { Loader, Loader2Icon } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import ChatBox from './_components/ChatBox'
 import { toast } from 'sonner'
+import { UserContext } from '@/app/_context/UserContext'
 
 const RecordRTC = dynamic(()=> import('recordrtc'), {ssr:false});
 // import RecordRTC from 'recordrtc'
@@ -21,7 +22,9 @@ function DiscussionRoom() {
   
     const {roomid} = useParams() 
   const DiscussionRoomData = useQuery(api.DiscussionRoom.GetDiscussionRoom, {id:roomid})
- const [expert, setExpert] = useState()
+const updateUSerToken = useMutation(api.users.UpdateUserToken)
+ const {userData, setUserData} = useContext(UserContext)
+  const [expert, setExpert] = useState()
  const [enableMic,setEnableMic] = useState(false)
  const [transcribe,setTranscribe] = useState(null)
  const [loading, setLoading]= useState(false)
@@ -65,6 +68,8 @@ if(transcript.message_type=="FinalTranscript"){
     role:'user',
     content:transcript.text
   }]);
+
+  await updateUserTokenMethod(transcript.text);//Update user generated content
 }
      texts[transcript.audio_start] = transcript?.text;
      const keys = Object.keys(texts);
@@ -145,6 +150,8 @@ console.log(url);
 setAudioUrl(url)
 
   setConversation(prev=>[...prev,aiResp])
+  await updateUserTokenMethod(aiResp.content); //Update Ai generated content
+
       }
     }
     fetchData()
@@ -167,6 +174,20 @@ setAudioUrl(url)
    setEnableFeedback(true);
    toast('Disconnected!')
 
+  }
+
+
+  const updateUserTokenMethod= async(text)=>{
+    const tokenCount = text.trim() ? text.trim().split(/\s+/).length : 0
+  const result = await updateUSerToken({
+    id:userData._id,
+    credits:Number(userData.credits)-Number(tokenCount)  
+  })
+
+  setUserData(prev=>({
+    ...prev,
+    credits:Number(userData.credits)-Number(tokenCount)
+  }))
   }
 
     return (

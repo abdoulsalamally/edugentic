@@ -6,6 +6,7 @@ import { useUser } from '@stackframe/stack';
 import Image from 'next/image';
 import React from 'react'
 import USerInputDialog from './USerInputDialog';
+import ProfileDialog from './ProfileDialog';
 
 function FeatureAssistants() {
   const user = useUser()
@@ -21,7 +22,9 @@ function FeatureAssistants() {
         <h2 className='font-medium text-gray-500'>My workspace</h2>
         <h2 className='text-3xl font-bold'>Welcome back, {user?.displayName} </h2>
     </div>
+    <ProfileDialog>
     <Button>Profile</Button>
+    </ProfileDialog>
     </div>
 
     <div className='grid grid-cols-2  lg:grid-cols-5 xl:grid-cols-5 gap-10 mt-10'>
