@@ -41,8 +41,8 @@ const GetAbstractImages = (option) => {
         <h2 className='text-gray-400 text-sm'>{moment(DiscussionRoomData?._creationTime).fromNow()}</h2>
     </div>
 
-<div className='grid grid-cols-1 lg:grid-cols-4 gap-5 mt-5'>
-    <div className='col-span-3'>
+<div className='grid grid-cols-1 lg:grid-cols-4 gap-4 mt-5'>
+    <div className='col-span-2'>
         <h2 className='text-lg font-bold mb-6'>Summary of your conversation</h2>
         <SummeryBox summery={DiscussionRoomData?.summery} />
     </div>

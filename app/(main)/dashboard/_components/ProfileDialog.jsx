@@ -16,7 +16,7 @@ function ProfileDialog({children}) {
     <DialogTrigger asChild>{children}</DialogTrigger>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Profile</DialogTitle>
+        <DialogTitle></DialogTitle>
         <DialogDescription asChild>
       <Credits/>
         </DialogDescription>

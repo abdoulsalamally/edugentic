@@ -11,6 +11,7 @@
   "dependencies": {
     "@aws-sdk/client-polly": "^3.787.0",
     "@radix-ui/react-dialog": "^1.1.7",
+    "@radix-ui/react-progress": "^1.1.4",
     "@radix-ui/react-slot": "^1.2.0",
     "@stackframe/stack": "^2.8.3",
     "assemblyai": "^4.9.0",
@@ -27,6 +28,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^8.0.6",
+    "react-webcam": "^7.2.0",
     "recordrtc": "^5.5.1",
     "sonner": "^2.0.3",
     "tailwind-merge": "^3.2.0",
