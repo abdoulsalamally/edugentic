@@ -12,7 +12,12 @@ function Credits() {
         <div>
             <Image src={user?.profileImageUrl}
             width={60} height={60}
+            className='rounded-full'
             />
+            <div>
+              <h2>{user?.displayName}</h2>
+              <h2>{user?.primaryEmail}</h2>
+            </div>
         </div>
     </div>
   )
