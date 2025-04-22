@@ -50,34 +50,73 @@ export const AImodel = async (topic, coachingOption, lastTwoConveration) => {
 
 export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversation) => {
     try {
+        // Input validation
+        if (!coachingOption || !conversation || !Array.isArray(conversation)) {
+            throw new Error('Invalid inputs: coachingOption and conversation array are required');
+        }
+
+        // Find coaching option
         const option = CoachingOptions?.find(item => item.name === coachingOption);
         if (!option) {
+            throw new Error(`Coaching option "${coachingOption}" not found.`);
+        }
+
+        // Get summary prompt
         const PROMPT = option.summeryPrompt;
         if (!PROMPT) {
             throw new Error(`Summary prompt not found for coaching option "${coachingOption}".`);
         }
-        }
 
-        const PROMPT = (option.summeryPrompt);
+        console.log('Processing conversation:', conversation); // Debug log
 
         try {
+            // Structure the conversation for the AI
+            const messages = [
+                { 
+                    role: "system", 
+                    content: "You are an AI assistant tasked with analyzing and summarizing the conversation. Provide a detailed summary following the given format." 
+                },
+                // Add the conversation history
+                ...conversation.map(({ content, role }) => ({
+                    role: role === 'assistant' ? 'assistant' : 'user',
+                    content: content?.trim() || ''
+                })).filter(msg => msg.content), // Remove empty messages
+                // Add the summary prompt as the final instruction
+                { 
+                    role: "user", 
+                    content: `Please analyze the above conversation and provide a summary following this format:\n${PROMPT}`
+                }
+            ];
+
+            console.log('Sending to AI:', messages); // Debug log
+
             const completion = await openai.chat.completions.create({
                 model: "google/gemini-2.0-flash-001",
-                messages: [
-                    ...conversation,
-                    { role: "assistant", content: PROMPT }
-                ],
+                messages: messages,
+                temperature: 0.7, // Add some creativity
+                max_tokens: 1000, // Allow longer summary
+                presence_penalty: 0.6, // Encourage detailed responses
+                frequency_penalty: 0.2 // Reduce repetition
             });
 
-            console.log('AI Model', completion.choices[0]?.message);
-            return completion.choices[0]?.message;
+            if (!completion?.choices?.[0]?.message) {
+                throw new Error('Invalid response from AI model: ' + JSON.stringify(completion));
+            }
+
+            console.log('AI Response:', completion.choices[0].message); // Debug log
+            return completion.choices[0].message;
+
         } catch (apiError) {
             console.error('API Error:', apiError.response?.data || apiError.message);
-            throw new Error('Failed to fetch AI model response. Please check your OpenRouter settings.');
+            throw new Error('Failed to generate summary. Please check your OpenRouter settings.');
         }
     } catch (error) {
-        console.error('Error in AImodel:', error.message);
-        throw error;
+        console.error('Error in AImodelToGenerateFeedbackAndNotes:', error);
+        // Return a fallback response instead of throwing
+        return {
+            role: 'assistant',
+            content: "I apologize, but I couldn't generate a summary at this time. Please try again or check the conversation content."
+        };
     }
 };
 

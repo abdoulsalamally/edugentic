@@ -136,27 +136,28 @@ setLoading(false);
     }
   };
 
-  useEffect(()=>{
-    async function fetchData(){
-      if(conversation[conversation.length - 1].role == 'user'){
+  useEffect(() => {
+    async function fetchData() {
+      // Check if conversation array has items
+      if (conversation.length > 0 && conversation[conversation.length - 1]?.role === 'user') {
         //Calling AI text Model to get response
-  const lastTwoMsg = conversation.slice(-2);
-  const aiResp = await AImodel(
-    DiscussionRoomData?.topic,
-    DiscussionRoomData?.coachingOption,
-    lastTwoMsg);
-
-  const url = await ConvertTextToSpeech(aiResp.content,DiscussionRoomData.expertName)
-console.log(url);
-setAudioUrl(url)
-
-  setConversation(prev=>[...prev,aiResp])
-  await updateUserTokenMethod(aiResp.content); //Update Ai generated content
-
+        const lastTwoMsg = conversation.slice(-2);
+        const aiResp = await AImodel(
+          DiscussionRoomData?.topic,
+          DiscussionRoomData?.coachingOption,
+          lastTwoMsg
+        );
+  
+        const url = await ConvertTextToSpeech(aiResp.content, DiscussionRoomData.expertName);
+        console.log(url);
+        setAudioUrl(url);
+  
+        setConversation(prev => [...prev, aiResp]);
+        await updateUserTokenMethod(aiResp.content); //Update Ai generated content
       }
     }
-    fetchData()
-  },[conversation])
+    fetchData();
+  }, [conversation]);
 
   const disconnect =async (e) => {
     e.preventDefault();
