@@ -19,6 +19,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.23.0",
+    "framer-motion": "^12.7.4",
     "lucide-react": "^0.487.0",
     "moment": "^2.30.1",
     "motion": "^12.6.3",
