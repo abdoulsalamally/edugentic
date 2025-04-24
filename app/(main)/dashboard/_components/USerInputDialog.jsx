@@ -30,10 +30,11 @@ const {userData} = useContext(UserContext)
   const OnCLickNext=async()=>{
 setLoading(true)
 
-const result=await createDiscussionRoom({
+const result= await createDiscussionRoom({
   coachingOption:coachingOption?.name,
   topic:topic,
-  expertName:selectedExpert,
+  expertName:selectedExpert.name,
+  language:selectedExpert.language,
   uid:userData?._id
 })  
 setLoading(false)
@@ -59,19 +60,24 @@ console.log(result)
          <div className='grid grid-cols-3 md:grid-cols-5 gap-6 mt-3'>
             {CoachingExpert?.map((expert, index) =>(
               
-           <div key={index} onClick={()=> setSelectedExpert(expert.name)}
+           <div key={index} onClick={()=> setSelectedExpert(expert)}
           
            >
+             
              <Image  src={expert.avatar}
             alt={expert.name}
               width={100} 
               height={100} 
               className={`rounded-2xl h-[80px] w-[80px] object-cover
               hover:scale-105 transition-all cursor-pointer
-              ${selectedExpert==expert.name && 'border-2'} p-1 border-primary
+              ${selectedExpert?.name==expert.name && 'border-2'} p-1 border-primary
               `}
               />
+               <span className="ml-2 px-2 text-xs  text-white bg-blue-300 rounded-full">
+                      {expert.language}
+                      </span>
               <h2 className='text-center'>{expert.name}</h2>
+ 
             </div>
             ))}
          </div>

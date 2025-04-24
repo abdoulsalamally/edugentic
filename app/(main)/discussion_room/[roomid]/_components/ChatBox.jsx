@@ -7,7 +7,7 @@ import { useParams } from 'next/navigation'
 import React, { useState } from 'react'
 import { toast } from 'sonner'
 
-function ChatBox({ conversation = [],enableFeedbackNotes,coachingOption }) {
+function ChatBox({ conversation = [],enableFeedbackNotes,coachingOption,language }) {
  
   const [loading,setLoading]=useState(false)
  const updateSummery = useMutation(api.DiscussionRoom.UpdateSummery)
@@ -19,7 +19,7 @@ function ChatBox({ conversation = [],enableFeedbackNotes,coachingOption }) {
   try{
     console.log('conversation sent to AI for feedback :::::::::',conversation);
 
-    const result = await AImodelToGenerateFeedbackAndNotes(coachingOption,conversation)
+    const result = await AImodelToGenerateFeedbackAndNotes(coachingOption,conversation,language)
     // console.log(result.content);
     console.log('result from AI as feedback :::::::::',result.content);
     

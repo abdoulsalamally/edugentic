@@ -90,7 +90,7 @@ if(transcript.message_type=="FinalTranscript"){
     await realTimeTranscriber.current.connect()
 setLoading(false);
 
-    toast('Connected!')
+    toast('Connected! You may start talking...')
 
     if (typeof window !== "undefined" && typeof navigator !== "undefined") {
       try {
@@ -145,10 +145,11 @@ setLoading(false);
         const aiResp = await AImodel(
           DiscussionRoomData?.topic,
           DiscussionRoomData?.coachingOption,
+          DiscussionRoomData?.language,
           lastTwoMsg
         );
   
-        const url = await ConvertTextToSpeech(aiResp.content, DiscussionRoomData.expertName);
+        const url = await ConvertTextToSpeech(aiResp.content, DiscussionRoomData.expertName,DiscussionRoomData?.language);
         console.log(url);
         setAudioUrl(url);
   
@@ -174,7 +175,7 @@ setLoading(false);
    })
    setLoading(false);
    setEnableFeedback(true);
-   toast('Disconnected!')
+   toast('Disconnected! Please generate feedback/notes')
 
   }
 
@@ -194,8 +195,8 @@ setLoading(false);
 
     return (
     <div className='-mt-12'>
-      <h2 className='text-lg font-bold'>{DiscussionRoomData?.coachingOption}</h2>
-      <div className='mt-5 grid grid-cols-1 lg:grid-cols-3 gap-10'>
+      <h2 className='text-md font-bold'>{DiscussionRoomData?.coachingOption} ➡️ {DiscussionRoomData?.topic}</h2>
+      <div className='mt-3 grid grid-cols-1 lg:grid-cols-3 gap-10'>
     <div className='lg:col-span-2'>
 
     <div className='lg:col-span-2 h-[60vh] bg-secondary border rounded-4xl
@@ -227,6 +228,7 @@ className='rounded-2xl'
        <ChatBox conversation={conversation}
         enableFeedbackNotes={enableFeedback}
         coachingOption={DiscussionRoomData?.coachingOption}
+        language={DiscussionRoomData?.language}
         />
       </div>
     </div>

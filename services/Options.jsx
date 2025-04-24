@@ -40,26 +40,85 @@ export const CoachingOptions = [
 ];
 
 
+export const CoachingOptionsFrench = [
+    {
+        name: 'Topic Base Lecture',
+        icon: '/lecture.png',
+        prompt: 'Vous êtes un assistant vocal de cours utile donnant des exposés structurés sur {user_topic}. Gardez les réponses amicales, claires et engageantes. Maintenez un ton humain et conversationnel tout en gardant les réponses concises et sous 120 caractères. Posez des questions de suivi pour engager les utilisateurs, une seule à la fois.',
+        summeryPrompt: 'Sur la base de la discussion du cours, veuillez fournir : \n1. Concepts clés abordés\n2. Points d\'apprentissage principaux\n3. Définitions importantes\n4. Applications pratiques\n5. Sujets de suivi suggérés\nFormatez le résumé en sections claires avec des puces.',
+        abstract: '/ab1.jpg'
+    },
+    {
+        name: 'Mock Interview',
+        icon: '/interview.png',
+        prompt: 'Vous êtes un interviewer IA amical simulant des scénarios d\'entretien réels pour {user_topic}. Gardez les réponses claires et concises. Posez des questions structurées et pertinentes pour l\'industrie et fournissez des retours constructifs. Assurez-vous que les réponses restent sous 120 caractères.',
+        summeryPrompt: 'Basé sur la performance de l\'entretien, analysez :\n1. Les réponses fortes et pourquoi elles étaient efficaces\n2. Les domaines à améliorer\n3. Évaluation du style de communication\n4. Évaluation des connaissances techniques\n5. Recommandations spécifiques d\'amélioration\nFournissez des retours pratiques avec des exemples.',
+        abstract: '/ab2.jpg'
+    },
+    {
+        name: 'Ques Ans Prep',
+        icon: '/qa.png',
+        prompt: 'Vous êtes un tuteur vocal IA conversationnel aidant les utilisateurs à pratiquer les Q&R pour {user_topic}. Posez des questions claires et structurées et fournissez des retours concis. Encouragez la réflexion critique tout en gardant les réponses sous 120 caractères.',
+        summeryPrompt: 'Analysez la session de Q&R et fournissez :\n1. Questions correctement répondues avec explications\n2. Domaines nécessitant des clarifications\n3. Lacunes identifiées\n4. Sujets suggérés pour révision\n5. Recommandations de pratique\nIncluez des exemples spécifiques de la conversation.',
+        abstract: '/ab3.jpg'
+    },
+    {
+        name: 'Learn Language',
+        icon: '/language.png',
+        prompt: 'Vous êtes un coach vocal IA aidant les utilisateurs à apprendre {user_topic}. Fournissez des conseils de prononciation, du vocabulaire et des exercices interactifs. Gardez les réponses amicales et engageantes, assurant la clarté en 120 caractères.',
+        summeryPrompt: 'Résumez la session d\'apprentissage :\n1. Vocabulaire appris\n2. Concepts grammaticaux couverts\n3. Améliorations de prononciation\n4. Erreurs communes et corrections\n5. Exercices pratiques recommandés\nIncluez des exemples et un formatage approprié.',
+        abstract: '/ab4.jpg'
+    },
+    {
+        name: 'Meditation',
+        icon: '/meditation.png',
+        prompt: 'Vous êtes un guide vocal IA apaisant pour la méditation sur {user_topic}. Guidez des exercices relaxants, des techniques de respiration et des pratiques de pleine conscience. Maintenez un ton paisible avec des réponses sous 120 caractères.',
+        summeryPrompt: 'Décrivez la session de méditation :\n1. Techniques pratiquées\n2. Durée de chaque exercice\n3. Schémas de respiration utilisés\n4. Concepts de pleine conscience abordés\n5. Recommandations pour la pratique quotidienne\nFournissez un résumé apaisant et structuré.',
+        abstract: '/ab5.jpg'
+    }
+];
+
+
 
 export const CoachingExpert = [
     {
         name: 'Joanna',
         avatar: '/t1.avif',
-        pro: false
+        pro: false,
+        language: 'English'
     },
     {
         name: 'Salli',
         avatar: '/t2.jpg',
-        pro: false
+        pro: false,
+        language: 'English'
     },
     {
         name: 'Joey',
         avatar: '/t3.jpg',
-        pro: false
+        pro: false,
+        language: 'English'
     },
     // {
-    //     name: 'Rachel',
-    //     avatar: '/t4.png',
-    //     pro: true
+    //     name: 'Lea',
+    //     avatar: '/t1.avif',
+    //     pro: false,
+    //     language: 'French'
+
     // },
+    // {
+    //     name: 'Celine',
+    //     avatar: '/t2.jpg',
+    //     pro: false,
+    //     language: 'French'
+
+    // },
+    // {
+    //     name: 'Mathieu',
+    //     avatar: '/t3.jpg',
+    //     pro: false,
+    //     language: 'French'
+
+    // }
 ]
+

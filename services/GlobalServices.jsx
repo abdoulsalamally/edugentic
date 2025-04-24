@@ -1,7 +1,8 @@
 import axios from 'axios'
 import OpenAI from "openai"
-import { CoachingOptions } from './Options';
+import { CoachingOptions, CoachingOptionsFrench } from './Options';
 import { PollyClient, SynthesizeSpeechCommand } from '@aws-sdk/client-polly';
+import { toast } from 'sonner';
 
 export const getToken=async()=>{
     const result = await axios.get('/api/getToken');
@@ -15,48 +16,153 @@ const openai = new OpenAI({
     dangerouslyAllowBrowser: true
 });
 
-export const AImodel = async (topic, coachingOption, lastTwoConveration) => {
+export const AImodel = async (topic, coachingOption,language, lastTwoConveration) => {
     try {
-        const option = CoachingOptions?.find(item => item.name === coachingOption);
-        if (!option) {
-            throw new Error(`Coaching option "${coachingOption}" not found.`);
-        }
 
-        const PROMPT = (option.prompt).replace('{user_topic}', topic);
+        if(language === 'English'){
 
-        try {
-            const completion = await openai.chat.completions.create({
-                model: "google/gemini-2.0-flash-001",
-                messages: [
-                    { role: "assistant", content: PROMPT },
-                   ...lastTwoConveration
-                ],
-            });
-
-            if (!completion || !completion.choices || !completion.choices[0]?.message) {
-                throw new Error('Invalid response from AI model.');
+            const option = CoachingOptions?.find(item => item.name === coachingOption);
+            if (!option) {
+                throw new Error(`Coaching option "${coachingOption}" not found.`);
             }
-            console.log('AI Model', completion.choices[0].message);
-            return completion.choices[0].message;
-        } catch (apiError) {
-            console.error('API Error:', apiError.response?.data || apiError.message);
-            throw new Error('Failed to fetch AI model response. Please check your OpenRouter settings.');
+    
+            const PROMPT = (option.prompt).replace('{user_topic}', topic);
+    
+            try {
+                const completion = await openai.chat.completions.create({
+                    model: "google/gemini-2.0-flash-001",
+                    messages: [
+                        { role: "assistant", content: PROMPT },
+                       ...lastTwoConveration
+                    ],
+                });
+    
+                if (!completion || !completion.choices || !completion.choices[0]?.message) {
+                    throw new Error('Invalid response from AI model.');
+                }
+                console.log('AI Model', completion.choices[0].message);
+                return completion.choices[0].message;
+            } catch (apiError) {
+                console.error('API Error:', apiError.response?.data || apiError.message);
+                throw new Error('Failed to fetch AI model response. Please check your OpenRouter settings.');
+            }
         }
+        else if(language === 'French'){
+
+            const option = CoachingOptionsFrench?.find(item => item.name === coachingOption);
+            if (!option) {
+                throw new Error(`Coaching option "${coachingOption}" not found.`);
+            }
+    
+            const PROMPT = (option.prompt).replace('{user_topic}', topic);
+    
+            try {
+                const completion = await openai.chat.completions.create({
+                    model: "google/gemini-2.0-flash-001",
+                    messages: [
+                        { role: "assistant", content: PROMPT },
+                       ...lastTwoConveration
+                    ],
+                });
+    
+                if (!completion || !completion.choices || !completion.choices[0]?.message) {
+                    throw new Error('Invalid response from AI model.');
+                }
+                console.log('AI Model', completion.choices[0].message);
+                return completion.choices[0].message;
+            } catch (apiError) {
+                console.error('API Error:', apiError.response?.data || apiError.message);
+                throw new Error('Failed to fetch AI model response. Please check your OpenRouter settings.');
+            }
+        }
+        else{
+           toast.error('Language not supported yet!') 
+        }
+
+
     } catch (error) {
         console.error('Error in AImodel:', error.message);
         throw error;
     }
 };
 
-export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversation) => {
+export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversation,language) => {
     try {
-        // Input validation
+
+        if(language==="English"){
+   // Input validation
+   if (!coachingOption || !conversation || !Array.isArray(conversation)) {
+    throw new Error('Invalid inputs: coachingOption and conversation array are required');
+}
+
+// Find coaching option
+const option = CoachingOptions?.find(item => item.name === coachingOption);
+if (!option) {
+    throw new Error(`Coaching option "${coachingOption}" not found.`);
+}
+
+// Get summary prompt
+const PROMPT = option.summeryPrompt;
+if (!PROMPT) {
+    throw new Error(`Summary prompt not found for coaching option "${coachingOption}".`);
+}
+
+console.log('Processing conversation:', conversation); // Debug log
+
+try {
+    // Structure the conversation for the AI
+    const messages = [
+        { 
+            role: "system", 
+            content: "You are an AI assistant tasked with analyzing and summarizing the conversation. Provide a detailed summary following the given format." 
+        },
+        // Add the conversation history
+        ...conversation.map(({ content, role }) => ({
+            role: role === 'assistant' ? 'assistant' : 'user',
+            content: content?.trim() || ''
+        })).filter(msg => msg.content), // Remove empty messages
+        // Add the summary prompt as the final instruction
+        { 
+            role: "user", 
+            content: `Please analyze the above conversation and provide a summary following this format:\n${PROMPT}`
+        }
+    ];
+
+    console.log('Sending to AI:', messages); // Debug log
+
+    const completion = await openai.chat.completions.create({
+        model: "google/gemini-2.0-flash-001",
+        messages: messages,
+        temperature: 0.7, // Add some creativity
+        max_tokens: 1000, // Allow longer summary
+        presence_penalty: 0.6, // Encourage detailed responses
+        frequency_penalty: 0.2 // Reduce repetition
+    });
+
+    if (!completion?.choices?.[0]?.message) {
+        throw new Error('Invalid response from AI model: ' + JSON.stringify(completion));
+    }
+
+    console.log('AI Response:', completion.choices[0].message); // Debug log
+    return completion.choices[0].message;
+
+} catch (apiError) {
+    console.error('API Error:', apiError.response?.data || apiError.message);
+    throw new Error('Failed to generate summary. Please check your OpenRouter settings.');
+}
+        }
+        else if(language==="French")
+        {
+
+
+
+               // Input validation
         if (!coachingOption || !conversation || !Array.isArray(conversation)) {
             throw new Error('Invalid inputs: coachingOption and conversation array are required');
         }
 
         // Find coaching option
-        const option = CoachingOptions?.find(item => item.name === coachingOption);
+        const option = CoachingOptionsFrench?.find(item => item.name === coachingOption);
         if (!option) {
             throw new Error(`Coaching option "${coachingOption}" not found.`);
         }
@@ -74,17 +180,17 @@ export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversa
             const messages = [
                 { 
                     role: "system", 
-                    content: "You are an AI assistant tasked with analyzing and summarizing the conversation. Provide a detailed summary following the given format." 
+                    content: "Vous êtes un assistant IA chargé d'analyser et de résumer la conversation. Fournissez un résumé détaillé selon le format donné." 
                 },
-                // Add the conversation history
+                // Ajouter l'historique de la conversation
                 ...conversation.map(({ content, role }) => ({
                     role: role === 'assistant' ? 'assistant' : 'user',
                     content: content?.trim() || ''
-                })).filter(msg => msg.content), // Remove empty messages
-                // Add the summary prompt as the final instruction
+                })).filter(msg => msg.content), // Supprimer les messages vides
+                // Ajouter le prompt de résumé comme instruction finale
                 { 
                     role: "user", 
-                    content: `Please analyze the above conversation and provide a summary following this format:\n${PROMPT}`
+                    content: `Veuillez analyser la conversation ci-dessus et fournir un résumé selon ce format:\n${PROMPT}`
                 }
             ];
 
@@ -110,6 +216,10 @@ export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversa
             console.error('API Error:', apiError.response?.data || apiError.message);
             throw new Error('Failed to generate summary. Please check your OpenRouter settings.');
         }
+
+
+        }
+     
     } catch (error) {
         console.error('Error in AImodelToGenerateFeedbackAndNotes:', error);
         // Return a fallback response instead of throwing
@@ -120,7 +230,7 @@ export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversa
     }
 };
 
-export const ConvertTextToSpeech = async (text,expertName) => {
+export const ConvertTextToSpeech = async (text,expertName,language) => {
 const pollyClient = new PollyClient({
     region: 'us-east-2',
     credentials: {

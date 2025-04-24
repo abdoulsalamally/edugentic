@@ -6,6 +6,7 @@ export const CreateNewRoom = mutation({
        coachingOption:v.string(),
        topic:v.string(),
        expertName:v.string(),
+       language:v.string(),
        uid:v.id('users')
   },
   handler: async (ctx, args) => {
@@ -13,6 +14,7 @@ export const CreateNewRoom = mutation({
       coachingOption: args.coachingOption,
       topic: args.topic,
       expertName: args.expertName,
+      language: args.language,
       uid: args.uid
     });
     return result;

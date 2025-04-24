@@ -55,10 +55,21 @@ userData&&GetDiscussionRoom();
           <h2 className='text-gray-400 text-sm'>{moment(item._creationTime).fromNow()}</h2>
           </div>
           </div>
-          <Link href={'/view-summery/'+item._id}>
-          <Button variant='outline' className='cursor-pointer'>View Notes</Button>
-          
-          </Link>
+         {
+          item.conversation ?(
+            <Link href={'/view-summery/'+item._id}>
+            <Button variant='outline' className='cursor-pointer'>View Notes</Button>
+            
+            </Link>
+          ):(
+           
+            <Link href={`/discussion_room/`+item._id}>
+            <Button variant='outline' className='cursor-pointer'>Start discussion</Button>
+            
+            </Link>
+          )
+         }
+         
           </div>
       ))}
     </div>

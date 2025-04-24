@@ -50,7 +50,7 @@ function Provider({ children }) {
                     {children}
                 </AuthProvider>
             </ConvexProvider>
-            <Toaster position="top-center" richColors />
+            {/* <Toaster position="top-center" richColors /> */}
         </Suspense>
     );
 }
