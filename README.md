@@ -33,8 +33,8 @@ Edugentic is an AI-powered voice coaching application for learning, interview pr
 1. A user signs in and opens the dashboard.
 2. The user selects a coaching mode, enters a topic or session details, and starts a conversation.
 3. Audio is captured in the browser and transcribed through AssemblyAI.
-4. The application sends conversation context to the configured AI model through OpenRouter.
-5. Amazon Polly generates spoken output.
+4. The application sends conversation context to the configured AI model through an authenticated server-side API route.
+5. Amazon Polly generates spoken output through an authenticated server-side API route.
 6. Session conversations and related records are stored with Convex and can be revisited from the dashboard.
 
 ## Getting Started
@@ -52,26 +52,27 @@ Edugentic is an AI-powered voice coaching application for learning, interview pr
 git clone https://github.com/abdoulsalamally/edugentic.git
 cd edugentic
 npm install
+cp .env.example .env.local
 ```
 
+Fill in the values in `.env.local`. Do not commit this file.
+
 ### Environment Variables
-
-Create a local `.env.local` file in the project root. Do not commit this file.
-
-The current code references these variables:
 
 | Variable | Purpose |
 |---|---|
 | `NEXT_PUBLIC_CONVEX_URL` | Convex deployment URL |
-| `ASSEMBLY_AI_API_KEY` | AssemblyAI server-side API key |
-| `NEXT_PUBLIC_GOOGLE_API_OPEN_ROUTER` | OpenRouter API key (currently referenced in client-side code) |
-| `NEXT_PUBLIC_AWS_ACCESS_KEY_ID` | AWS access key (currently referenced in client-side code) |
-| `NEXT_PUBLIC_AWS_SECRET_ACCESS_KEY` | AWS secret key (currently referenced in client-side code) |
 | `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | PayPal client ID |
+| `NEXT_PUBLIC_STACK_PROJECT_ID` | Stack Auth project ID |
+| `NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY` | Stack Auth publishable client key |
+| `STACK_SECRET_SERVER_KEY` | Stack Auth server key |
+| `ASSEMBLY_AI_API_KEY` | AssemblyAI server-side API key |
+| `OPENROUTER_API_KEY` | OpenRouter server-side API key |
+| `AWS_REGION` | AWS region for Polly (defaults to `us-east-2`) |
+| `AWS_ACCESS_KEY_ID` | Optional AWS access key for local development |
+| `AWS_SECRET_ACCESS_KEY` | Optional AWS secret key for local development |
 
-Stack Auth also requires its project configuration and credentials. Refer to the Stack Auth setup for the installed integration.
-
-> **Security note:** The current implementation references the OpenRouter API key and AWS credentials through `NEXT_PUBLIC_*` variables in `services/GlobalServices.jsx`. Next.js exposes `NEXT_PUBLIC_*` values to browser bundles. Move these credentials to server-only environment variables and call the services through protected server-side routes before using real credentials in a deployment. The AssemblyAI route also currently logs the API key to the server console; remove that log.
+For deployed environments, prefer an AWS IAM role over long-lived access keys when the hosting platform supports it. Never expose server credentials through `NEXT_PUBLIC_*` variables.
 
 ### Run Locally
 
@@ -95,20 +96,25 @@ Open [http://localhost:3000](http://localhost:3000).
 ```text
 app/
   (main)/                 Dashboard, discussion rooms, history and summaries
-  api/getToken/           Server route for AssemblyAI temporary tokens
+  api/
+    ai/chat/              Authenticated AI conversation endpoint
+    ai/summary/           Authenticated session summary endpoint
+    getToken/             Authenticated AssemblyAI token endpoint
+    tts/                  Authenticated Amazon Polly endpoint
   auth/                   Authentication pages
 components/               Reusable UI components
 convex/                   Convex schema and data functions
+lib/server/               Server-only AI integration
 lib/                      Shared utilities
-services/                 AI, speech and application service integrations
+services/                 Client service wrappers and coaching options
 ```
 
-## Configuration and Deployment Notes
+## Security Notes
 
-- Configure Convex and Stack Auth for your own development environment.
-- Supply valid credentials for AssemblyAI, OpenRouter, AWS Polly and PayPal as needed.
-- Keep private credentials on the server. Never prefix a secret with `NEXT_PUBLIC_`.
-- The presence of a payment SDK dependency does not by itself mean a complete payment workflow is configured.
+- OpenRouter and AWS credentials are used only by server-side code.
+- AI, summary, speech synthesis and AssemblyAI token routes require an authenticated Stack Auth user.
+- Keep `.env.local` and all real credential files out of version control.
+- Rotate credentials if they were previously committed, exposed in browser bundles, or otherwise disclosed.
 
 ## Contributing
 
