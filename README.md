@@ -1,36 +1,119 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Edugentic
+
+Edugentic is an AI-powered voice coaching application for learning, interview practice, preparation, and guided sessions through conversational voice interactions.
+
+## Features
+
+- **Topic-based lectures** — explore a subject with an AI voice assistant.
+- **Mock interviews** — practise answering interview questions.
+- **Q&A preparation** — prepare through interactive question-and-answer sessions.
+- **Language learning** — practise language skills through conversation.
+- **Meditation** — guided meditation sessions.
+- **Speech-to-text** — real-time speech transcription using AssemblyAI.
+- **AI responses** — conversational responses through OpenRouter.
+- **Text-to-speech** — spoken responses using Amazon Polly.
+- **Session history, summaries and feedback** — revisit saved sessions and generated session reviews.
+- **Authentication and persistence** — Stack Auth and Convex support user accounts and application data.
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Frontend | Next.js 15, React 19 |
+| Styling and UI | Tailwind CSS 4, Radix UI, Lucide React |
+| Authentication | Stack Auth |
+| Backend and data | Convex |
+| AI model access | OpenRouter |
+| Speech recognition | AssemblyAI |
+| Speech synthesis | Amazon Polly |
+| Payments integration | PayPal React SDK |
+
+## How It Works
+
+1. A user signs in and opens the dashboard.
+2. The user selects a coaching mode, enters a topic or session details, and starts a conversation.
+3. Audio is captured in the browser and transcribed through AssemblyAI.
+4. The application sends conversation context to the configured AI model through OpenRouter.
+5. Amazon Polly generates spoken output.
+6. Session conversations and related records are stored with Convex and can be revisited from the dashboard.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js (LTS recommended)
+- npm
+- A Convex project
+- Credentials for the external services you intend to enable
+
+### Installation
+
+```bash
+git clone https://github.com/abdoulsalamally/edugentic.git
+cd edugentic
+npm install
+```
+
+### Environment Variables
+
+Create a local `.env.local` file in the project root. Do not commit this file.
+
+The current code references these variables:
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_CONVEX_URL` | Convex deployment URL |
+| `ASSEMBLY_AI_API_KEY` | AssemblyAI server-side API key |
+| `NEXT_PUBLIC_GOOGLE_API_OPEN_ROUTER` | OpenRouter API key (currently referenced in client-side code) |
+| `NEXT_PUBLIC_AWS_ACCESS_KEY_ID` | AWS access key (currently referenced in client-side code) |
+| `NEXT_PUBLIC_AWS_SECRET_ACCESS_KEY` | AWS secret key (currently referenced in client-side code) |
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | PayPal client ID |
+
+Stack Auth also requires its project configuration and credentials. Refer to the Stack Auth setup for the installed integration.
+
+> **Security note:** The current implementation references the OpenRouter API key and AWS credentials through `NEXT_PUBLIC_*` variables in `services/GlobalServices.jsx`. Next.js exposes `NEXT_PUBLIC_*` values to browser bundles. Move these credentials to server-only environment variables and call the services through protected server-side routes before using real credentials in a deployment. The AssemblyAI route also currently logs the API key to the server console; remove that log.
+
+### Run Locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+### Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the application |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run the configured lint command |
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+app/
+  (main)/                 Dashboard, discussion rooms, history and summaries
+  api/getToken/           Server route for AssemblyAI temporary tokens
+  auth/                   Authentication pages
+components/               Reusable UI components
+convex/                   Convex schema and data functions
+lib/                      Shared utilities
+services/                 AI, speech and application service integrations
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Configuration and Deployment Notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Configure Convex and Stack Auth for your own development environment.
+- Supply valid credentials for AssemblyAI, OpenRouter, AWS Polly and PayPal as needed.
+- Keep private credentials on the server. Never prefix a secret with `NEXT_PUBLIC_`.
+- The presence of a payment SDK dependency does not by itself mean a complete payment workflow is configured.
 
-## Deploy on Vercel
+## Contributing
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Contributions, bug reports and suggestions are welcome. For substantial changes, open an issue first to discuss the proposed change.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## License
+
+This project is licensed under the MIT License. See [LICENSE](./LICENSE).
