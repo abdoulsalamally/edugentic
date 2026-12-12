@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useContext, useState } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -18,8 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { UserContext } from "./_context/UserContext";
-import { UserButton } from "@stackframe/stack";
+import { UserButton, useUser } from "@stackframe/stack";
 
 const coachingModes = [
   {
@@ -86,9 +85,9 @@ const plans = [
 ];
 
 export default function Home() {
-  const { userData } = useContext(UserContext);
+  const user = useUser();
   const [isNavOpen, setIsNavOpen] = useState(false);
-  const startHref = userData ? "/dashboard" : "/auth/sign_in";
+  const startHref = user ? "/dashboard" : "/auth/sign_in";
 
   const closeNav = () => setIsNavOpen(false);
 
@@ -122,8 +121,18 @@ export default function Home() {
             <a className="text-sm text-[#62665f] transition hover:text-[#20251f]" href="#plans">
               Plans
             </a>
-            {userData ? (
-              <UserButton />
+            {user ? (
+              <div className="flex items-center gap-3">
+                <Button
+                  asChild
+                  className="h-10 rounded-full bg-[#263d32] px-5 text-sm text-white hover:bg-[#344e41]"
+                >
+                  <Link href="/dashboard">
+                    Dashboard <ArrowUpRight className="ml-1 h-4 w-4" />
+                  </Link>
+                </Button>
+                <UserButton />
+              </div>
             ) : (
               <Button
                 asChild
@@ -161,8 +170,16 @@ export default function Home() {
             <a className="rounded-lg px-3 py-3 text-sm hover:bg-black/5" href="#plans" onClick={closeNav}>
               Plans
             </a>
-            {userData ? (
-              <div className="px-3 py-2">
+            {user ? (
+              <div className="flex items-center gap-3 px-3 py-2">
+                <Button
+                  asChild
+                  className="h-11 flex-1 rounded-full bg-[#263d32] text-white hover:bg-[#344e41]"
+                >
+                  <Link href="/dashboard" onClick={closeNav}>
+                    Dashboard <ArrowUpRight className="ml-1 h-4 w-4" />
+                  </Link>
+                </Button>
                 <UserButton />
               </div>
             ) : (
@@ -475,7 +492,7 @@ export default function Home() {
                     className="mt-8 h-12 w-full rounded-full bg-[#263d32] text-white hover:bg-[#344e41]"
                   >
                     <Link href={startHref}>
-                      {userData ? "Go to your dashboard" : "Start for free"}
+                      {user ? "Go to your dashboard" : "Start for free"}
                       <ArrowUpRight className="ml-1 h-4 w-4" />
                     </Link>
                   </Button>
