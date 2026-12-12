@@ -71,7 +71,7 @@ function USerInputDialog({children,coachingOption}) {
               ${selectedExpert?.name==expert.name && 'border-2'} p-1 border-primary
               `}
               />
-               <span className="ml-2 px-2 text-xs  text-white bg-blue-300 rounded-full">
+               <span className="ml-2 px-2 text-xs text-[#263d32] bg-[#d9e3ca] rounded-full">
                       {expert.language}
                       </span>
               <h2 className='text-center'>{expert.name}</h2>

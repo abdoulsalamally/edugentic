@@ -5,10 +5,11 @@ import React from 'react'
 function AppHeader() {
   return (
     <div className='p-3 shadow-sm flex justify-between items-center'>
-        <Image src={'/logo.png'}
-        width={160}
-        height={200} 
-        alt="logo"
+        <Image src={'/logo.svg'}
+        width={187}
+        height={30}
+        alt="Edugentic"
+        className="h-[30px] w-[187px] object-contain"
         />
 
         <UserButton/>
