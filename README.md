@@ -10,7 +10,7 @@ Edugentic is an AI-powered voice coaching application for learning, interview pr
 - **Language learning** — practise language skills through conversation.
 - **Meditation** — guided meditation sessions.
 - **Speech-to-text** — real-time speech transcription using AssemblyAI.
-- **AI responses** — conversational responses through OpenRouter.
+- **AI responses** — conversational responses through OpenAI (`gpt-4o-mini`).
 - **Text-to-speech** — spoken responses using Amazon Polly.
 - **Session history, summaries and feedback** — revisit saved sessions and generated session reviews.
 - **Authentication and persistence** — Stack Auth and Convex support user accounts and application data.
@@ -23,17 +23,17 @@ Edugentic is an AI-powered voice coaching application for learning, interview pr
 | Styling and UI | Tailwind CSS 4, Radix UI, Lucide React |
 | Authentication | Stack Auth |
 | Backend and data | Convex |
-| AI model access | OpenRouter |
+| AI model access | OpenAI |
 | Speech recognition | AssemblyAI |
 | Speech synthesis | Amazon Polly |
-| Payments integration | PayPal React SDK |
+| Payments | Checkout disabled until secure server-side capture is configured |
 
 ## How It Works
 
 1. A user signs in and opens the dashboard.
 2. The user selects a coaching mode, enters a topic or session details, and starts a conversation.
 3. Audio is captured in the browser and transcribed through AssemblyAI.
-4. The application sends conversation context to the configured AI model through an authenticated server-side API route.
+4. The application sends conversation context to OpenAI through an authenticated server-side API route.
 5. Amazon Polly generates spoken output through an authenticated server-side API route.
 6. Session conversations and related records are stored with Convex and can be revisited from the dashboard.
 
@@ -56,18 +56,18 @@ cp .env.example .env.local
 ```
 
 Fill in the values in `.env.local`. Do not commit this file.
+Run `npx convex dev` to deploy the Convex functions and Stack Auth provider configuration before starting the Next.js app. Stack Auth issues the user token used by both the app server and Convex; no Convex admin key is required.
 
 ### Environment Variables
 
 | Variable | Purpose |
 |---|---|
 | `NEXT_PUBLIC_CONVEX_URL` | Convex deployment URL |
-| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | PayPal client ID |
 | `NEXT_PUBLIC_STACK_PROJECT_ID` | Stack Auth project ID |
 | `NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY` | Stack Auth publishable client key |
 | `STACK_SECRET_SERVER_KEY` | Stack Auth server key |
 | `ASSEMBLY_AI_API_KEY` | AssemblyAI server-side API key |
-| `OPENROUTER_API_KEY` | OpenRouter server-side API key |
+| `OPEN_API_KEY` | OpenAI server-side API key |
 | `AWS_REGION` | AWS region for Polly (defaults to `us-east-2`) |
 | `AWS_ACCESS_KEY_ID` | Optional AWS access key for local development |
 | `AWS_SECRET_ACCESS_KEY` | Optional AWS secret key for local development |
@@ -97,9 +97,11 @@ Open [http://localhost:3000](http://localhost:3000).
 app/
   (main)/                 Dashboard, discussion rooms, history and summaries
   api/
+    account/              Authenticated account and credit endpoints
     ai/chat/              Authenticated AI conversation endpoint
     ai/summary/           Authenticated session summary endpoint
-    getToken/             Authenticated AssemblyAI token endpoint
+    getToken/             Authenticated AssemblyAI streaming-token endpoint
+    rooms/                Authenticated, owner-scoped discussion room endpoints
     tts/                  Authenticated Amazon Polly endpoint
   auth/                   Authentication pages
 components/               Reusable UI components
@@ -111,8 +113,9 @@ services/                 Client service wrappers and coaching options
 
 ## Security Notes
 
-- OpenRouter and AWS credentials are used only by server-side code.
-- AI, summary, speech synthesis and AssemblyAI token routes require an authenticated Stack Auth user.
+- OpenAI, AWS, and AssemblyAI credentials are used only by server-side code.
+- Account, room, AI, summary, speech synthesis, and AssemblyAI token routes require an authenticated Stack Auth user.
+- Convex data functions verify the Stack Auth token and enforce room ownership. Server routes forward the current user's token to Convex; no admin key is used.
 - Keep `.env.local` and all real credential files out of version control.
 - Rotate credentials if they were previously committed, exposed in browser bundles, or otherwise disclosed.
 

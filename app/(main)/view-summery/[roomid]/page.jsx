@@ -1,11 +1,11 @@
 "use client"
-import { api } from '@/convex/_generated/api'
 import { CoachingOptions } from '@/services/Options'
-import { useQuery } from 'convex/react'
+import { getDiscussionRoom } from '@/services/GlobalServices'
 import moment from 'moment'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import ChatBox from '../../discussion_room/[roomid]/_components/ChatBox'
 import SummeryBox from './_components/SummeryBox'
 
@@ -13,7 +13,21 @@ function ViewSummery() {
   
   const {roomid} = useParams()
 
-const DiscussionRoomData = useQuery(api.DiscussionRoom.GetDiscussionRoom, {id:roomid})
+const [DiscussionRoomData, setDiscussionRoomData] = useState()
+
+useEffect(() => {
+  let active = true;
+  getDiscussionRoom(roomid)
+    .then(room => {
+      if (active) setDiscussionRoomData(room);
+    })
+    .catch(error => {
+      if (active) toast.error(error.message || "Unable to load session summary.");
+    });
+  return () => {
+    active = false;
+  };
+}, [roomid])
   
 const GetAbstractImages = (option) => {
       const coachingOption=CoachingOptions?.find((item)=>item.name==option)
@@ -51,7 +65,6 @@ const GetAbstractImages = (option) => {
     <h2 className='text-lg font-bold mb-6'>Your conversation</h2>
 
      {DiscussionRoomData?.conversation && <ChatBox conversation={DiscussionRoomData?.conversation}
-            coachingOption={DiscussionRoomData?.coachingOption}
             enableFeedbackNotes={false}
         />
     }

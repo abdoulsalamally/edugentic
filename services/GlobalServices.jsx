@@ -1,10 +1,10 @@
-import { toast } from "sonner";
-
-async function postJson(url, payload) {
+async function requestJson(url, options = {}) {
   const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    ...options,
+    headers: {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+    },
   });
 
   const result = await response.json().catch(() => ({}));
@@ -14,46 +14,45 @@ async function postJson(url, payload) {
   return result;
 }
 
+const postJson = (url, payload) => requestJson(url, {
+  method: "POST",
+  body: JSON.stringify(payload),
+});
+
+export const getAccount = () => postJson("/api/account", {});
+export const getDiscussionRooms = () => requestJson("/api/rooms");
+export const createDiscussionRoom = (room) => postJson("/api/rooms", room);
+export const getDiscussionRoom = (roomId) =>
+  requestJson(`/api/rooms/${encodeURIComponent(roomId)}`);
+export const saveDiscussionConversation = (roomId, conversation) =>
+  requestJson(`/api/rooms/${encodeURIComponent(roomId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ conversation }),
+  });
+
 export const getToken = async () => {
-  const response = await fetch("/api/getToken");
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(result.error || "Unable to obtain a speech recognition token.");
-  }
+  return requestJson("/api/getToken");
+};
+
+export const AImodel = async (roomId, conversation) => {
+  const result = await postJson("/api/ai/chat", {
+    roomId,
+    conversation,
+  });
   return result;
 };
 
-export const AImodel = async (topic, coachingOption, language, lastTwoConveration) => {
-  if (language !== "English" && language !== "French") {
-    toast.error("Language not supported yet!");
-    throw new Error("Language not supported yet.");
-  }
-
-  return postJson("/api/ai/chat", {
-    topic,
-    coachingOption,
-    language,
-    conversation: lastTwoConveration,
-  });
-};
-
-export const AImodelToGenerateFeedbackAndNotes = async (coachingOption, conversation, language) => {
-  if (language !== "English" && language !== "French") {
-    throw new Error("Language not supported yet.");
-  }
-
+export const AImodelToGenerateFeedbackAndNotes = async (roomId) => {
   return postJson("/api/ai/summary", {
-    coachingOption,
-    conversation,
-    language,
+    roomId,
   });
 };
 
-export const ConvertTextToSpeech = async (text, expertName) => {
+export const ConvertTextToSpeech = async (roomId, text, voiceId) => {
   const response = await fetch("/api/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, voiceId: expertName }),
+    body: JSON.stringify({ roomId, text, voiceId }),
   });
 
   if (!response.ok) {
@@ -62,5 +61,8 @@ export const ConvertTextToSpeech = async (text, expertName) => {
   }
 
   const audioBlob = await response.blob();
-  return URL.createObjectURL(audioBlob);
+  return {
+    url: URL.createObjectURL(audioBlob),
+    credits: Number(response.headers.get("X-Credits-Remaining")),
+  };
 };

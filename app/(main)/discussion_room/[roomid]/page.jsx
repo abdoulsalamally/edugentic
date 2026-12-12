@@ -1,30 +1,34 @@
 "use client"
 import { Button } from '@/components/ui/button'
-import { api } from '@/convex/_generated/api'
-import { AImodel, ConvertTextToSpeech, getToken } from '@/services/GlobalServices'
+import {
+  AImodel,
+  ConvertTextToSpeech,
+  getDiscussionRoom,
+  getToken,
+  saveDiscussionConversation,
+} from '@/services/GlobalServices'
 import { CoachingExpert } from '@/services/Options'
-import { UserButton } from '@stackframe/stack'
-import { RealtimeTranscriber } from 'assemblyai'
-import { useMutation, useQuery } from 'convex/react'
-import { Loader, Loader2Icon } from 'lucide-react'
-import dynamic from 'next/dynamic'
+import { Loader2Icon } from 'lucide-react'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import ChatBox from './_components/ChatBox'
 import { toast } from 'sonner'
 import { UserContext } from '@/app/_context/UserContext'
 import Webcam from 'react-webcam'
 
-const RecordRTC = dynamic(()=> import('recordrtc'), {ssr:false});
-// import RecordRTC from 'recordrtc'
+const STREAM_SAMPLE_RATE = 16_000;
+const PCM_BYTES_PER_SAMPLE = 2;
+const PCM_FRAME_DURATION_MS = 50;
+const PCM_FRAME_BYTES = STREAM_SAMPLE_RATE * PCM_BYTES_PER_SAMPLE * PCM_FRAME_DURATION_MS / 1000;
+const PCM_MIN_FRAME_BYTES = STREAM_SAMPLE_RATE * PCM_BYTES_PER_SAMPLE * 20 / 1000;
+const WAV_HEADER_BYTES = 44;
 
 function DiscussionRoom() {
   
     const {roomid} = useParams() 
-  const DiscussionRoomData = useQuery(api.DiscussionRoom.GetDiscussionRoom, {id:roomid})
-const updateUSerToken = useMutation(api.users.UpdateUserToken)
- const {userData, setUserData} = useContext(UserContext)
+  const [DiscussionRoomData, setDiscussionRoomData] = useState()
+ const {setUserData} = useContext(UserContext)
   const [expert, setExpert] = useState()
  const [enableMic,setEnableMic] = useState(false)
  const [transcribe,setTranscribe] = useState(null)
@@ -32,107 +36,177 @@ const updateUSerToken = useMutation(api.users.UpdateUserToken)
  const [audioUrl, setAudioUrl] = useState()
  const [enableFeedback, setEnableFeedback] = useState(false)
  const[conversation,setConversation]=useState([])
- console.log('DiscussionRoom',DiscussionRoomData)
+ const conversationRef = useRef([])
  const recorder = useRef(null)
-const realTimeTranscriber = useRef(null)
-const UpdateConversation = useMutation(api.DiscussionRoom.UpdateConversation)
- let silenceTimeout;
- let texts={};
+const streamingSocket = useRef(null)
+ const microphoneStream = useRef(null)
+ const audioElement = useRef(null)
+ const pcmBuffer = useRef(new Uint8Array(0))
+ const audioSendQueue = useRef(Promise.resolve())
+
+  const addConversationMessage = useCallback(message => {
+    conversationRef.current = [...conversationRef.current, message];
+    setConversation(conversationRef.current);
+  }, []);
 
   useEffect(() => {
-    if (DiscussionRoomData) {
-      const Expert = CoachingExpert?.find((item) => item.name == DiscussionRoomData?.expertName);
-      console.log('expert',Expert)
-      setExpert(Expert)
-    }
-  }, [DiscussionRoomData])
+    let active = true;
+    getDiscussionRoom(roomid)
+      .then(room => {
+        if (!active) return;
+        setDiscussionRoomData(room);
+        setExpert(CoachingExpert.find(item => item.name === room.expertName));
+      })
+      .catch(error => {
+        if (active) toast.error(error.message || "Unable to load discussion room.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [roomid])
 
 
   const connectToServer = async () => {
-    setEnableMic(true);
-   setLoading(true);
-    //Init Assembly AI
-    realTimeTranscriber.current= new RealtimeTranscriber({
-      token: await getToken(),
-      sample_rate:16_000
-    })
+    setLoading(true);
+    try {
+      const token = await getToken();
+      const endpoint = new URL("wss://streaming.assemblyai.com/v3/ws");
+      endpoint.searchParams.set("sample_rate", STREAM_SAMPLE_RATE.toString());
+      endpoint.searchParams.set("speech_model", "assemblyai-stt-3-7-realtime-agent");
+      endpoint.searchParams.set("token", token);
 
-    realTimeTranscriber.current.on('transcript', async(transcript) => {
-    //  console.log(transcript);
-let msg ="";
-
-if(transcript.message_type=="FinalTranscript"){
-  console.log('FinalTranscript caught',transcript);
-  //If the message is final, we can send it to the AI model
-
-  setConversation(prev=>[...prev,{
-    role:'user',
-    content:transcript.text
-  }]);
-
-  await updateUserTokenMethod(transcript.text);//Update user generated content
-}
-     texts[transcript.audio_start] = transcript?.text;
-     const keys = Object.keys(texts);
-     keys.sort((a, b) => a - b);
-
-     for (const key of keys) {
-       if (texts[key]) {
-         msg+= `${texts[key]}`;
-       }
-     }
-
-
-     setTranscribe(msg);
-
-    })
-
-    await realTimeTranscriber.current.connect()
-setLoading(false);
-
-    toast('Connected! You may start talking...')
-
-    if (typeof window !== "undefined" && typeof navigator !== "undefined") {
-      try {
-        // Request microphone access
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  
-        // Dynamically import RecordRTC to ensure it's loaded
-        const RecordRTCInstance = (await import("recordrtc")).default;
-  
-        // Initialize the recorder
-        recorder.current = new RecordRTCInstance(stream, {
-          type: "audio",
-          mimeType: "audio/webm;codecs=pcm",
-          recorderType: RecordRTCInstance.StereoAudioRecorder,
-          timeSlice: 250,
-          desiredSampRate: 16000,
-          numberOfAudioChannels: 1,
-          bufferSize: 4096,
-          audioBitsPerSecond: 128000,
-          ondataavailable: async (blob) => {
-            if(!realTimeTranscriber.current) return;
-            // Reset the silence detection timer on audio input
-            clearTimeout(silenceTimeout);
-            const buffer = await blob.arrayBuffer();
-            // console.log("Recording", buffer);
-            realTimeTranscriber.current.sendAudio(buffer);
-  
-            // Restart the silence detection timer
-            silenceTimeout = setTimeout(() => {
-              console.log("Silence detected, stopping talking...");
-              // Handle user stopped talking (e.g., send final transcript)
-            }, 2000);
-          },
-        });
-  
-        // Start recording
-        recorder.current.startRecording();
-        console.log("Recording started successfully");
-      } catch (error) {
-        console.error("Error accessing microphone or initializing recorder:", error);
+      const socket = new WebSocket(endpoint.toString());
+      streamingSocket.current = socket;
+      socket.addEventListener("close", () => {
+        if (streamingSocket.current !== socket) return;
+        microphoneStream.current?.getTracks().forEach(track => track.stop());
+        microphoneStream.current = null;
+        recorder.current = null;
+        streamingSocket.current = null;
         setEnableMic(false);
+      });
+      socket.addEventListener("message", event => {
+        let message;
+        try {
+          message = JSON.parse(event.data);
+        } catch (error) {
+          console.error("Unable to parse a speech recognition message:", error.message);
+          return;
+        }
+
+        if (message.type === "Error") {
+          console.error("AssemblyAI streaming error:", message.error);
+          toast.error(message.error || "Speech recognition failed.");
+          return;
+        }
+
+        if (message.type === "Turn" && typeof message.transcript === "string") {
+          setTranscribe(message.transcript);
+          if (message.end_of_turn && message.transcript.trim()) {
+            addConversationMessage({
+              role: "user",
+              content: message.transcript,
+            });
+          }
+        }
+      });
+
+      await new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error("Timed out connecting to speech recognition."));
+        }, 15_000);
+        const cleanup = () => {
+          window.clearTimeout(timeout);
+          socket.removeEventListener("open", handleOpen);
+          socket.removeEventListener("error", handleError);
+          socket.removeEventListener("close", handleClose);
+        };
+        const handleOpen = () => {
+          cleanup();
+          resolve();
+        };
+        const handleError = () => {
+          cleanup();
+          reject(new Error("Unable to connect to speech recognition."));
+        };
+        const handleClose = () => {
+          cleanup();
+          reject(new Error("Speech recognition closed before connecting."));
+        };
+        socket.addEventListener("open", handleOpen, { once: true });
+        socket.addEventListener("error", handleError, { once: true });
+        socket.addEventListener("close", handleClose, { once: true });
+      });
+
+      microphoneStream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      pcmBuffer.current = new Uint8Array(0);
+      audioSendQueue.current = Promise.resolve();
+      const RecordRTCInstance = (await import("recordrtc")).default;
+      recorder.current = new RecordRTCInstance(microphoneStream.current, {
+        type: "audio",
+        mimeType: "audio/wav",
+        recorderType: RecordRTCInstance.StereoAudioRecorder,
+        timeSlice: 100,
+        desiredSampRate: STREAM_SAMPLE_RATE,
+        numberOfAudioChannels: 1,
+        bufferSize: 1024,
+        noWorker: true,
+        audioBitsPerSecond: 128000,
+        ondataavailable: blob => {
+          audioSendQueue.current = audioSendQueue.current.then(async () => {
+            if (socket.readyState !== WebSocket.OPEN) return;
+
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const isWav =
+              bytes.byteLength >= WAV_HEADER_BYTES &&
+              String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
+              String.fromCharCode(...bytes.subarray(8, 12)) === "WAVE" &&
+              String.fromCharCode(...bytes.subarray(36, 40)) === "data" &&
+              header.getUint16(22, true) === 1 &&
+              header.getUint32(24, true) === STREAM_SAMPLE_RATE &&
+              header.getUint16(34, true) === 16;
+            const dataLength = isWav ? header.getUint32(40, true) : 0;
+            if (!isWav || dataLength > bytes.byteLength - WAV_HEADER_BYTES) {
+              throw new Error("Microphone recorder returned invalid 16 kHz PCM audio.");
+            }
+
+            const pcm = bytes.subarray(WAV_HEADER_BYTES, WAV_HEADER_BYTES + dataLength);
+            const combined = new Uint8Array(pcmBuffer.current.byteLength + pcm.byteLength);
+            combined.set(pcmBuffer.current);
+            combined.set(pcm, pcmBuffer.current.byteLength);
+
+            let offset = 0;
+            while (combined.byteLength - offset >= PCM_FRAME_BYTES) {
+              if (socket.readyState !== WebSocket.OPEN) break;
+              socket.send(combined.subarray(offset, offset + PCM_FRAME_BYTES));
+              offset += PCM_FRAME_BYTES;
+              await new Promise(resolve => window.setTimeout(resolve, PCM_FRAME_DURATION_MS));
+            }
+            pcmBuffer.current = combined.slice(offset);
+          }).catch(error => {
+            console.error("Unable to stream microphone audio:", error.message);
+            toast.error("Audio streaming failed. Please reconnect.");
+            socket.close();
+          });
+        },
+      });
+      recorder.current.startRecording();
+      setEnableMic(true);
+      toast("Connected! You may start talking...");
+    } catch (error) {
+      console.error("Unable to start the voice session:", error);
+      toast.error(error.message || "Unable to start the voice session.");
+      microphoneStream.current?.getTracks().forEach(track => track.stop());
+      microphoneStream.current = null;
+      if (streamingSocket.current) {
+        streamingSocket.current.close();
+        streamingSocket.current = null;
       }
+      setEnableMic(false);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -142,57 +216,97 @@ setLoading(false);
       if (conversation.length > 0 && conversation[conversation.length - 1]?.role === 'user') {
         //Calling AI text Model to get response
         const lastTwoMsg = conversation.slice(-2);
-        const aiResp = await AImodel(
-          DiscussionRoomData?.topic,
-          DiscussionRoomData?.coachingOption,
-          DiscussionRoomData?.language,
-          lastTwoMsg
-        );
-  
-        const url = await ConvertTextToSpeech(aiResp.content, DiscussionRoomData.expertName,DiscussionRoomData?.language);
-        console.log(url);
-        setAudioUrl(url);
-  
-        setConversation(prev => [...prev, aiResp]);
-        await updateUserTokenMethod(aiResp.content); //Update Ai generated content
+        try {
+          const result = await AImodel(roomid, lastTwoMsg);
+          setUserData(prev => ({ ...prev, credits: result.credits }));
+          addConversationMessage(result.message);
+          try {
+            const voiceId = DiscussionRoomData?.expertName;
+            if (!voiceId) {
+              throw new Error("No speech voice is configured for this discussion.");
+            }
+            const audio = await ConvertTextToSpeech(roomid, result.message.content, voiceId);
+            setAudioUrl(audio.url);
+            setUserData(prev => ({ ...prev, credits: audio.credits }));
+          } catch (error) {
+            console.error("Speech synthesis failed:", error.message);
+            toast.error(error.message || "Text reply received, but speech could not be generated.");
+          }
+        } catch (error) {
+          toast.error(error.message || "Unable to generate a response.");
+        }
       }
     }
     fetchData();
-  }, [conversation]);
+  }, [addConversationMessage, conversation, DiscussionRoomData, roomid, setUserData]);
+
+  useEffect(() => {
+    if (!audioUrl || !audioElement.current) return;
+    audioElement.current.play().catch(error => {
+      if (error.name === "NotAllowedError") {
+        toast.message("Response is ready. Press Play to hear it.");
+        return;
+      }
+      console.error("Unable to start synthesized audio playback:", error);
+    });
+  }, [audioUrl]);
 
   const disconnect =async (e) => {
     e.preventDefault();
     setLoading(true);
   
-   await realTimeTranscriber.current.close()
-
-   recorder.current.pauseRecording();
-   recorder.current=null;
-   setEnableMic(false);
-   await UpdateConversation({
-    id:DiscussionRoomData._id,
-    conversation: conversation
-   })
-   setLoading(false);
-   setEnableFeedback(true);
-   toast('Disconnected! Please generate feedback/notes')
+   try {
+     if (recorder.current) {
+       await new Promise(resolve => recorder.current.stopRecording(resolve));
+     }
+     await audioSendQueue.current;
+     const socket = streamingSocket.current;
+     if (socket?.readyState === WebSocket.OPEN) {
+       const remainingPcm = pcmBuffer.current;
+       if (remainingPcm.byteLength >= PCM_MIN_FRAME_BYTES) {
+         socket.send(remainingPcm);
+         await new Promise(resolve => window.setTimeout(
+           resolve,
+           remainingPcm.byteLength / (STREAM_SAMPLE_RATE * PCM_BYTES_PER_SAMPLE) * 1000,
+         ));
+       }
+       pcmBuffer.current = new Uint8Array(0);
+       socket.send(JSON.stringify({ type: "Terminate" }));
+       await new Promise(resolve => {
+         const timeout = window.setTimeout(finish, 2000);
+         const handleMessage = event => {
+           try {
+             if (JSON.parse(event.data).type === "Termination") finish();
+           } catch {
+             // Ignore non-JSON frames while waiting for session termination.
+           }
+         };
+         function finish() {
+           window.clearTimeout(timeout);
+           socket.removeEventListener("message", handleMessage);
+           resolve();
+         }
+         socket.addEventListener("message", handleMessage);
+       });
+     }
+     socket?.close();
+     await saveDiscussionConversation(roomid, conversationRef.current);
+     setEnableFeedback(true);
+     toast('Disconnected! Please generate feedback/notes')
+   } catch (error) {
+     toast.error(error.message || "Unable to save the conversation.");
+   } finally {
+     streamingSocket.current?.close();
+     microphoneStream.current?.getTracks().forEach(track => track.stop());
+     microphoneStream.current = null;
+     recorder.current = null;
+     streamingSocket.current = null;
+     pcmBuffer.current = new Uint8Array(0);
+     setEnableMic(false);
+     setLoading(false);
+   }
 
   }
-
-
-  const updateUserTokenMethod= async(text)=>{
-    const tokenCount = text.trim() ? text.trim().split(/\s+/).length : 0
-  const result = await updateUSerToken({
-    id:userData._id,
-    credits:Number(userData.credits)-Number(tokenCount)  
-  })
-
-  setUserData(prev=>({
-    ...prev,
-    credits:Number(userData.credits)-Number(tokenCount)
-  }))
-  }
-
     return (
     <div className='-mt-12'>
       <h2 className='text-md font-bold'>{DiscussionRoomData?.coachingOption} ➡️ {DiscussionRoomData?.topic}</h2>
@@ -206,7 +320,15 @@ setLoading(false);
   className='h-[80px] w-[80px] rounded-full object-cover animate-pulse' />
 ) : null}
 <h2 className='text-gray-500'>{expert?.name}</h2>
-<audio src={audioUrl} type="audio/mp3" autoPlay/>
+{audioUrl && (
+  <audio
+    ref={audioElement}
+    src={audioUrl}
+    controls
+    preload="auto"
+    onError={() => toast.error("Generated speech audio could not be played.")}
+  />
+)}
 {/* <div className='p-5 bg-gray-200 px-10 rounded-lg absolute bottom-10 right-10'>
   <UserButton/>
 </div> */}
@@ -218,7 +340,7 @@ className='rounded-2xl'
 </div>
      </div>
      <div className='mt-5 flex justify-center items-center'>
-  {!enableMic ?<Button onClick={connectToServer} disabled={loading}>{loading && <Loader2Icon className='animate-spin'/>} Connect</Button>
+  {!enableMic ?<Button onClick={connectToServer} disabled={loading || !DiscussionRoomData}>{loading && <Loader2Icon className='animate-spin'/>} Connect</Button>
   :<Button variant="destructive" onClick={disconnect} disabled={loading}>{loading && <Loader2Icon className='animate-spin'/>}Disconnect</Button>}
      </div>
      </div>
@@ -227,8 +349,6 @@ className='rounded-2xl'
      <div className=''>
        <ChatBox conversation={conversation}
         enableFeedbackNotes={enableFeedback}
-        coachingOption={DiscussionRoomData?.coachingOption}
-        language={DiscussionRoomData?.language}
         />
       </div>
     </div>

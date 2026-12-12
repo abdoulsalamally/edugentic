@@ -6,8 +6,9 @@ export default defineSchema({
         name:v.string(),
         email:v.string(),
         credits:v.number(),
+        authId:v.optional(v.string()),
         subscriptionId:v.optional(v.string())
-    }),
+    }).index("by_authId", ["authId"]).index("by_email", ["email"]),
     
     DiscussionRoom:defineTable({
         coachingOption:v.string(),

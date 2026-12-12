@@ -12,9 +12,6 @@ function FeatureAssistants() {
   const user = useUser()
 
 
-  console.log('CoachingOptions', CoachingOptions)
-  
-
   return (
    <div>
     <div className='flex justify-between items-center'>

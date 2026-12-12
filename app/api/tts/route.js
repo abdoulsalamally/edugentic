@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { PollyClient, SynthesizeSpeechCommand } from "@aws-sdk/client-polly";
-import { stackServerApp } from "@/stack";
+import { api } from "@/convex/_generated/api";
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { getConvexClientForUser } from "@/lib/server/convex";
+import { isSameOriginRequest } from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
 
@@ -17,18 +20,36 @@ const pollyClient = new PollyClient({
 });
 
 export async function POST(request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+
   try {
-    const user = await stackServerApp.getUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
 
-    const { text, voiceId } = await request.json();
+    const { roomId, text, voiceId } = await request.json();
     if (typeof text !== "string" || !text.trim() || text.length > 6000) {
       return NextResponse.json({ error: "Text must be between 1 and 6000 characters." }, { status: 400 });
     }
-    if (typeof voiceId !== "string" || !/^[A-Za-z]{2,30}$/.test(voiceId)) {
-      return NextResponse.json({ error: "A valid Polly voice ID is required." }, { status: 400 });
+    if (typeof roomId !== "string" || typeof voiceId !== "string") {
+      return NextResponse.json({ error: "A room ID and voice ID are required." }, { status: 400 });
+    }
+
+    const convex = await getConvexClientForUser(user, request);
+    const room = await convex.query(
+      api.DiscussionRoom.GetDiscussionRoom,
+      { id: roomId }
+    );
+    if (!room || room.expertName !== voiceId) {
+      return NextResponse.json({ error: "Discussion room not found." }, { status: 404 });
+    }
+
+    const userAccount = await convex.query(api.users.GetCurrentUser, {});
+    if (!userAccount || userAccount.credits < 1) {
+      return NextResponse.json({ error: "Insufficient credits." }, { status: 402 });
     }
 
     const result = await pollyClient.send(new SynthesizeSpeechCommand({
@@ -42,13 +63,18 @@ export async function POST(request) {
     }
 
     const audio = await result.AudioStream.transformToByteArray();
+    const account = await convex.mutation(api.users.DebitUserCredits, { amount: 1 });
     return new Response(audio, {
       headers: {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "no-store",
+        "X-Credits-Remaining": String(account.credits),
       },
     });
   } catch (error) {
+    if (error.message?.includes("Insufficient credits.")) {
+      return NextResponse.json({ error: "Insufficient credits." }, { status: 402 });
+    }
     console.error("Text-to-speech request failed:", error.message);
     return NextResponse.json({ error: "Unable to synthesize speech." }, { status: 500 });
   }

@@ -1,12 +1,9 @@
 "use client";
 import React, { Suspense, useEffect, useState } from "react";
-import { ConvexProvider, ConvexReactClient } from "convex/react";
 import AuthProvider from "./AuthProvider";
-import { Toaster, toast } from "sonner";
-import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { toast } from "sonner";
 
 function Provider({ children }) {
-  const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL);
   const [isOnline, setIsOnline] = useState(
     typeof window !== "undefined" ? window.navigator.onLine : true
   );
@@ -50,16 +47,7 @@ function Provider({ children }) {
         </div>
       }
     >
-      <ConvexProvider client={convex}>
-        <AuthProvider>
-          <PayPalScriptProvider
-            options={{ "client-id": process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID }}
-          >
-            {children}
-          </PayPalScriptProvider>
-        </AuthProvider>
-      </ConvexProvider>
-      {/* <Toaster position="top-center" richColors /> */}
+      <AuthProvider>{children}</AuthProvider>
     </Suspense>
   );
 }

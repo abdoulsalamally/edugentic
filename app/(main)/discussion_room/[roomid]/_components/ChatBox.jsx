@@ -1,39 +1,28 @@
 import { Button } from '@/components/ui/button'
-import { api } from '@/convex/_generated/api'
 import { AImodelToGenerateFeedbackAndNotes } from '@/services/GlobalServices'
-import { useMutation } from 'convex/react'
 import { LoaderCircle } from 'lucide-react'
 import { useParams } from 'next/navigation'
-import React, { useState } from 'react'
+import React, { useContext, useState } from 'react'
 import { toast } from 'sonner'
+import { UserContext } from '@/app/_context/UserContext'
 
-function ChatBox({ conversation = [],enableFeedbackNotes,coachingOption,language }) {
+function ChatBox({ conversation = [],enableFeedbackNotes }) {
  
   const [loading,setLoading]=useState(false)
- const updateSummery = useMutation(api.DiscussionRoom.UpdateSummery)
- 
+ const {setUserData} = useContext(UserContext)
  const {roomid}=useParams();
  
  const generateNotes = async()=>{
     setLoading(true)
   try{
-    console.log('conversation sent to AI for feedback :::::::::',conversation);
-
-    const result = await AImodelToGenerateFeedbackAndNotes(coachingOption,conversation,language)
-    // console.log(result.content);
-    console.log('result from AI as feedback :::::::::',result.content);
-    
-    await updateSummery({
-      id:roomid,
-      summery: result.content
-    })
+    const result = await AImodelToGenerateFeedbackAndNotes(roomid)
+    setUserData(prev => ({ ...prev, credits: result.credits }));
     setLoading(false)
     toast('Feedback/Notes Saved!')
   }
   catch(err){
-  console.log(err);
   setLoading(false)
-  toast('Internal server error, Try again')
+  toast.error(err.message || 'Unable to generate feedback. Try again.')
   
   }
   }

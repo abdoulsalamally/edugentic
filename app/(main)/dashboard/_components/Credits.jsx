@@ -56,7 +56,7 @@ function Credits() {
   </div>
   <hr className='my-3'/>
 
-  <Button className="w-full"><Wallet2/> Upgrade $10</Button>
+  <Button className="w-full" disabled><Wallet2/> Secure checkout coming soon</Button>
 </div>
 
 

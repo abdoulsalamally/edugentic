@@ -14,6 +14,7 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as DiscussionRoom from "../DiscussionRoom.js";
+import type * as lib_auth from "../lib/auth.js";
 import type * as users from "../users.js";
 
 /**
@@ -26,6 +27,7 @@ import type * as users from "../users.js";
  */
 declare const fullApi: ApiFromModules<{
   DiscussionRoom: typeof DiscussionRoom;
+  "lib/auth": typeof lib_auth;
   users: typeof users;
 }>;
 export declare const api: FilterApi<

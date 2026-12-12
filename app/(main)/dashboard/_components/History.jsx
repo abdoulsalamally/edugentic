@@ -1,33 +1,35 @@
 "use client"
 import { UserContext } from '@/app/_context/UserContext';
 import { Button } from '@/components/ui/button';
-import { api } from '@/convex/_generated/api';
+import { getDiscussionRooms } from '@/services/GlobalServices';
 import { CoachingOptions } from '@/services/Options';
-import { useConvex } from 'convex/react'
 import moment from 'moment';
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useContext, useEffect, useState } from 'react'
+import { toast } from 'sonner';
 
 function History() {
  const {userData} = useContext(UserContext)
  const [discussionRoomList,setDiscussionRoomList]=useState([]);
-  const convex = useConvex();
 
   useEffect(()=>{
-userData&&GetDiscussionRoom();
+    if (!userData) {
+      setDiscussionRoomList([]);
+      return;
+    }
+    let active = true;
+    getDiscussionRooms()
+      .then(result => {
+        if (active) setDiscussionRoomList(result);
+      })
+      .catch(error => {
+        if (active) toast.error(error.message || "Unable to load discussion history.");
+      });
+    return () => {
+      active = false;
+    };
   },[userData])
-
-  const GetDiscussionRoom = async ()=>{
-    const result = await convex.query(api.DiscussionRoom.GetAllDiscussionRooms,{
-      uid:userData?._id
-    });
-    console.log(result);
-
-    setDiscussionRoomList(result)
-    
-
-  }
 
   const GetAbstractImages = (option) => {
     const coachingOption=CoachingOptions.find((item)=>item.name==option)

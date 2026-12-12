@@ -10,10 +10,6 @@ import Link from "next/link";
 import { UserContext } from "./_context/UserContext";
 import { UserButton } from "@stackframe/stack";
 
-import { useMutation } from "convex/react";
-
-import { PayPalButtons } from "@paypal/react-paypal-js";
-
 const features = [
   {
     title: "Topic Base Lecture",
@@ -68,16 +64,8 @@ const pricingPlans = [
 export default function Home() {
  const { userData } = useContext(UserContext); 
 
-  // const userUpgradePlan = useMutation(api.user.userUpgradePlan);
-
   // State for mobile nav toggle
   const [isNavOpen, setIsNavOpen] = useState(false);
-
-  // const onPaymentSuccess = async () => {
-  //   const result = await userUpgradePlan({ userEmail: userData?.primaryEmailAddress.emailAddress });
-  //   console.log(result);
-  //   toast.success('Upgraded successfully');
-  // };
 
   // useEffect(() => {
   //   user && CheckUser();
@@ -112,7 +100,7 @@ export default function Home() {
                 <UserButton/>
               </div>
             ) : (
-              <Link href={'/sign-in'}>
+              <Link href={'/auth/sign_in'}>
                 <Button className="bg-blue-500 text-white rounded-md cursor-pointer -mt-1">
                   Get Started
                 </Button>
@@ -337,25 +325,11 @@ Go to Dashboard
               <div className='mt-5 '>
                 {
                   userData ? (
-                    <PayPalButtons
-                      onApprove={() => {onPaymentSuccess()}}
-                      onCancel={() => console.log('Payment cancelled')}
-                      createOrder={(data, actions) => {
-                        return actions.order.create({
-                          purchase_units: [
-                            {
-                              amount: {
-                                value: 9.99,
-                                currency_code: 'USD',
-                              },
-                            },
-                          ],
-                        });
-                      }
-                        }
-                      />
+                    <Button disabled className="mt-8 block w-full rounded-full">
+                      Secure checkout coming soon
+                    </Button>
                   ) : (
-                    <Link href="/sign-in">
+                    <Link href="/auth/sign_in">
                       <Button 
                         className=" mt-8 block rounded-full border border-indigo-600 bg-indigo-600 px-12  text-center text-sm font-medium text-white hover:bg-indigo-700 hover:ring-1 hover:ring-indigo-700 focus:ring-3 focus:outline-hidden"
                       >
@@ -482,12 +456,12 @@ Go to Dashboard
     </div>
     <div>
       <h4 className="text-lg font-semibold mb-4">Contact Us</h4>
-      <p className="text-sm text-gray-400">Phone: +257 61 085 970</p>
+      <p className="text-sm text-gray-400">Phone: +971 58 638 5970</p>
       <p className="text-sm text-gray-400">Email: abdelsalami2016@gmail.com</p>
       <div className="flex space-x-4 mt-4">
-        <a href="#" className="hover:text-gray-400">Twitter</a>
-        <a href="#" className="hover:text-gray-400">LinkedIn</a>
-        <a href="#" className="hover:text-gray-400">GitHub</a>
+        <a href="https://twitter.com/abdoulsalamally/" className="hover:text-gray-400">Twitter</a>
+        <a href="https://linkedin.com/in/abdoulsalamally/" className="hover:text-gray-400">LinkedIn</a>
+        <a href="https://github.com/abdoulsalamally/" className="hover:text-gray-400">GitHub</a>
       </div>
     </div>
   </div>

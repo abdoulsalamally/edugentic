@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react'
+import React, { useState } from 'react'
 
 import {
     Dialog,
@@ -13,34 +13,32 @@ import { CoachingExpert } from '@/services/Options'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { DialogClose } from '@radix-ui/react-dialog'
-import { useMutation } from 'convex/react'
-import { api } from '@/convex/_generated/api'
 import { LoaderCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { UserContext } from '@/app/_context/UserContext'
+import { createDiscussionRoom } from '@/services/GlobalServices'
+import { toast } from 'sonner'
   
 function USerInputDialog({children,coachingOption}) {
   const [selectedExpert,setSelectedExpert] = useState()
   const [topic,setTopic]=useState()
-  const createDiscussionRoom=useMutation(api.DiscussionRoom.CreateNewRoom)
   const [loading,setLoading]=useState(false)
   const [openDialog,setOpenDialog]=useState(false)
   const router=useRouter()
-const {userData} = useContext(UserContext)
   const OnCLickNext=async()=>{
-setLoading(true)
-
-const result= await createDiscussionRoom({
-  coachingOption:coachingOption?.name,
-  topic:topic,
-  expertName:selectedExpert.name,
-  language:selectedExpert.language,
-  uid:userData?._id
-})  
-setLoading(false)
-setOpenDialog(false)
-router.push(`/discussion_room/`+result)
-console.log(result)
+    setLoading(true)
+    try {
+      const result = await createDiscussionRoom({
+        coachingOption: coachingOption?.name,
+        topic,
+        expertName: selectedExpert.name,
+      });
+      setOpenDialog(false);
+      router.push(`/discussion_room/${result.id}`);
+    } catch (error) {
+      toast.error(error.message || "Unable to create a discussion room.");
+    } finally {
+      setLoading(false);
+    }
 }
   return (
     <Dialog open={openDialog} onOpenChange={setOpenDialog}>
