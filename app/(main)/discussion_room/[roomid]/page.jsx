@@ -324,7 +324,6 @@ const streamingSocket = useRef(null)
   <audio
     ref={audioElement}
     src={audioUrl}
-    controls
     preload="auto"
     onError={() => toast.error("Generated speech audio could not be played.")}
   />
