@@ -103,11 +103,11 @@ export default function Home() {
             onClick={closeNav}
           >
             <Image
-              src="/logo.svg"
-              width={187}
-              height={30}
+              src="/logo.png"
+              width={185}
+              height={25}
               alt="Edugentic"
-              className="h-[30px] w-[187px] object-contain"
+              className="h-[25px] w-[185px] object-contain"
               priority
             />
           </Link>
@@ -495,11 +495,11 @@ export default function Home() {
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5">
               <Image
-                src="/logo.svg"
-                width={162}
-                height={26}
+                src="/logo.png"
+                width={160}
+                height={22}
                 alt="Edugentic"
-                className="h-[26px] w-[162px] object-contain"
+                className="h-[22px] w-[160px] object-contain"
               />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-white/60">

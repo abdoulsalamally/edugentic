@@ -66,6 +66,7 @@ Run `npx convex dev` to deploy the Convex functions and Stack Auth provider conf
 | `NEXT_PUBLIC_STACK_PROJECT_ID` | Stack Auth project ID |
 | `NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY` | Stack Auth publishable client key |
 | `STACK_SECRET_SERVER_KEY` | Stack Auth server key |
+| `APP_ORIGIN` | Canonical app origin for same-origin checks behind production proxies (for example, `https://edugentic.mayratic.com`) |
 | `ASSEMBLY_AI_API_KEY` | AssemblyAI server-side API key |
 | `OPEN_API_KEY` | OpenAI server-side API key |
 | `AWS_REGION` | AWS region for Polly (defaults to `us-east-2`) |
