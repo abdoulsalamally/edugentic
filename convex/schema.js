@@ -18,5 +18,12 @@ export default defineSchema({
         conversation:v.optional(v.any()),
         summery:v.optional(v.any()),
         uid:v.optional(v.id('users'))
-    })
+    }),
+
+    creditReservations: defineTable({
+        userId: v.id("users"),
+        responseCredits: v.number(),
+        speechCredits: v.number(),
+        expiresAt: v.number(),
+    }).index("by_user", ["userId"])
 })

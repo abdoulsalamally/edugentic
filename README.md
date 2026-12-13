@@ -11,7 +11,7 @@ Edugentic is an AI-powered voice coaching application for learning, interview pr
 - **Meditation** — guided meditation sessions.
 - **Speech-to-text** — real-time speech transcription using AssemblyAI.
 - **AI responses** — conversational responses through OpenAI (`gpt-4o-mini`).
-- **Text-to-speech** — spoken responses using Amazon Polly.
+- **Text-to-speech** — spoken responses using Amazon Polly, charged once per reply regardless of chunk count.
 - **Session history, summaries and feedback** — revisit saved sessions and generated session reviews.
 - **Authentication and persistence** — Stack Auth and Convex support user accounts and application data.
 
@@ -33,9 +33,11 @@ Edugentic is an AI-powered voice coaching application for learning, interview pr
 1. A user signs in and opens the dashboard.
 2. The user selects a coaching mode, enters a topic or session details, and starts a conversation.
 3. Audio is captured in the browser and transcribed through AssemblyAI.
-4. The application sends conversation context to OpenAI through an authenticated server-side API route.
-5. Amazon Polly generates spoken output through an authenticated server-side API route.
+4. The application streams conversation text from OpenAI through an authenticated server-side API route.
+5. Amazon Polly synthesizes ordered speech chunks as the response is generated, so playback can begin before the full answer is ready.
 6. Session conversations and related records are stored with Convex and can be revisited from the dashboard.
+
+Response credits are reserved before streaming, then settled for the generated answer and at most one speech credit. Unused reservations are automatically released if a request is abandoned.
 
 ## Getting Started
 
@@ -56,7 +58,7 @@ cp .env.example .env.local
 ```
 
 Fill in the values in `.env.local`. Do not commit this file.
-Run `npx convex dev` to deploy the Convex functions and Stack Auth provider configuration before starting the Next.js app. Stack Auth issues the user token used by both the app server and Convex; no Convex admin key is required.
+Run `npx convex dev` to deploy the Convex schema and functions before starting the Next.js app. This includes the credit-reservation table used to secure streamed responses. Stack Auth issues the user token used by both the app server and Convex; no Convex admin key is required.
 
 ### Environment Variables
 
@@ -107,7 +109,7 @@ app/
   auth/                   Authentication pages
 components/               Reusable UI components
 convex/                   Convex schema and data functions
-lib/server/               Server-only AI integration
+lib/server/               Server-only AI and speech integrations
 lib/                      Shared utilities
 services/                 Client service wrappers and coaching options
 ```

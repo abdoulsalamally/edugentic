@@ -2,7 +2,6 @@
 import { Button } from '@/components/ui/button'
 import {
   AImodel,
-  ConvertTextToSpeech,
   getDiscussionRoom,
   getToken,
   saveDiscussionConversation,
@@ -33,7 +32,6 @@ function DiscussionRoom() {
  const [enableMic,setEnableMic] = useState(false)
  const [transcribe,setTranscribe] = useState(null)
  const [loading, setLoading]= useState(false)
- const [audioUrl, setAudioUrl] = useState()
  const [enableFeedback, setEnableFeedback] = useState(false)
  const[conversation,setConversation]=useState([])
  const conversationRef = useRef([])
@@ -41,6 +39,9 @@ function DiscussionRoom() {
 const streamingSocket = useRef(null)
  const microphoneStream = useRef(null)
  const audioElement = useRef(null)
+const audioQueue = useRef([])
+const activeAudioUrl = useRef(null)
+const isAudioPlaying = useRef(false)
  const pcmBuffer = useRef(new Uint8Array(0))
  const audioSendQueue = useRef(Promise.resolve())
 
@@ -48,6 +49,71 @@ const streamingSocket = useRef(null)
     conversationRef.current = [...conversationRef.current, message];
     setConversation(conversationRef.current);
   }, []);
+
+  const updateAssistantMessage = useCallback(content => {
+    const messages = [...conversationRef.current];
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage?.role === "assistant") {
+      messages[messages.length - 1] = { ...lastMessage, content };
+    } else {
+      messages.push({ role: "assistant", content });
+    }
+    conversationRef.current = messages;
+    setConversation(messages);
+  }, []);
+
+  const playNextAudioChunk = useCallback(() => {
+    const audio = audioElement.current;
+    if (!audio || isAudioPlaying.current || audioQueue.current.length === 0) return;
+
+    const url = audioQueue.current.shift();
+    activeAudioUrl.current = url;
+    isAudioPlaying.current = true;
+    audio.src = url;
+    audio.play().catch(error => {
+      isAudioPlaying.current = false;
+      activeAudioUrl.current = null;
+      URL.revokeObjectURL(url);
+      audio.removeAttribute("src");
+      audio.load();
+      if (error.name === "NotAllowedError") {
+        toast.message("The browser blocked automatic speech playback.");
+        audioQueue.current.forEach(queuedUrl => URL.revokeObjectURL(queuedUrl));
+        audioQueue.current = [];
+      } else {
+        console.error("Unable to play synthesized speech:", error);
+        toast.error("Generated speech audio could not be played.");
+      }
+      playNextAudioChunk();
+    });
+  }, []);
+
+  const enqueueAudioChunk = useCallback(encodedAudio => {
+    const binary = window.atob(encodedAudio);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    const audioBlob = new Blob([bytes], { type: "audio/mpeg" });
+    audioQueue.current.push(URL.createObjectURL(audioBlob));
+    playNextAudioChunk();
+  }, [playNextAudioChunk]);
+
+  const finishAudioChunk = useCallback(error => {
+    const url = activeAudioUrl.current;
+    if (!url) return;
+    activeAudioUrl.current = null;
+    isAudioPlaying.current = false;
+    URL.revokeObjectURL(url);
+    const audio = audioElement.current;
+    audio?.removeAttribute("src");
+    audio?.load();
+    if (error) {
+      console.error("Synthesized speech playback failed:", error);
+      toast.error("Generated speech audio could not be played.");
+    }
+    playNextAudioChunk();
+  }, [playNextAudioChunk]);
 
   useEffect(() => {
     let active = true;
@@ -217,20 +283,25 @@ const streamingSocket = useRef(null)
         //Calling AI text Model to get response
         const lastTwoMsg = conversation.slice(-2);
         try {
-          const result = await AImodel(roomid, lastTwoMsg);
+          const voiceId = DiscussionRoomData?.expertName;
+          if (!voiceId) {
+            throw new Error("No speech voice is configured for this discussion.");
+          }
+          let streamedContent = "";
+          const result = await AImodel(roomid, lastTwoMsg, voiceId, {
+            onToken: content => {
+              streamedContent += content;
+              updateAssistantMessage(streamedContent);
+            },
+            onAudio: enqueueAudioChunk,
+            onSpeechError: error => {
+              console.error("Speech synthesis failed:", error);
+              toast.error(error || "Speech could not be generated for this response.");
+            },
+          });
           setUserData(prev => ({ ...prev, credits: result.credits }));
-          addConversationMessage(result.message);
-          try {
-            const voiceId = DiscussionRoomData?.expertName;
-            if (!voiceId) {
-              throw new Error("No speech voice is configured for this discussion.");
-            }
-            const audio = await ConvertTextToSpeech(roomid, result.message.content, voiceId);
-            setAudioUrl(audio.url);
-            setUserData(prev => ({ ...prev, credits: audio.credits }));
-          } catch (error) {
-            console.error("Speech synthesis failed:", error.message);
-            toast.error(error.message || "Text reply received, but speech could not be generated.");
+          if (!streamedContent) {
+            updateAssistantMessage(result.message.content);
           }
         } catch (error) {
           toast.error(error.message || "Unable to generate a response.");
@@ -238,18 +309,24 @@ const streamingSocket = useRef(null)
       }
     }
     fetchData();
-  }, [addConversationMessage, conversation, DiscussionRoomData, roomid, setUserData]);
+  }, [
+    addConversationMessage,
+    conversation,
+    DiscussionRoomData,
+    enqueueAudioChunk,
+    roomid,
+    setUserData,
+    updateAssistantMessage,
+  ]);
 
-  useEffect(() => {
-    if (!audioUrl || !audioElement.current) return;
-    audioElement.current.play().catch(error => {
-      if (error.name === "NotAllowedError") {
-        toast.message("Response is ready. Press Play to hear it.");
-        return;
-      }
-      console.error("Unable to start synthesized audio playback:", error);
-    });
-  }, [audioUrl]);
+  useEffect(() => () => {
+    audioElement.current?.pause();
+    if (activeAudioUrl.current) URL.revokeObjectURL(activeAudioUrl.current);
+    audioQueue.current.forEach(url => URL.revokeObjectURL(url));
+    audioQueue.current = [];
+    activeAudioUrl.current = null;
+    isAudioPlaying.current = false;
+  }, []);
 
   const disconnect =async (e) => {
     e.preventDefault();
@@ -320,14 +397,12 @@ const streamingSocket = useRef(null)
   className='h-[80px] w-[80px] rounded-full object-cover animate-pulse' />
 ) : null}
 <h2 className='text-gray-500'>{expert?.name}</h2>
-{audioUrl && (
-  <audio
-    ref={audioElement}
-    src={audioUrl}
-    preload="auto"
-    onError={() => toast.error("Generated speech audio could not be played.")}
-  />
-)}
+<audio
+  ref={audioElement}
+  preload="auto"
+  onEnded={() => finishAudioChunk()}
+  onError={event => finishAudioChunk(event.currentTarget.error)}
+/>
 {/* <div className='p-5 bg-gray-200 px-10 rounded-lg absolute bottom-10 right-10'>
   <UserButton/>
 </div> */}

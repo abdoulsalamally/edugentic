@@ -1,24 +1,12 @@
 import { NextResponse } from "next/server";
-import { PollyClient, SynthesizeSpeechCommand } from "@aws-sdk/client-polly";
 import { api } from "@/convex/_generated/api";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { getConvexClientForUser } from "@/lib/server/convex";
 import { isSameOriginRequest } from "@/lib/server/request-security";
 import { createServerTimer } from "@/lib/server/server-timing";
+import { requestPollySpeech } from "@/lib/server/polly";
 
 export const runtime = "nodejs";
-
-const pollyClient = new PollyClient({
-  region: process.env.AWS_REGION || "us-east-2",
-  ...(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-    ? {
-        credentials: {
-          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        },
-      }
-    : {}),
-});
 
 export async function POST(request) {
   if (!isSameOriginRequest(request)) {
@@ -60,11 +48,7 @@ export async function POST(request) {
 
     const result = await timer.measure(
       "polly_synthesis",
-      () => pollyClient.send(new SynthesizeSpeechCommand({
-        Text: text,
-        OutputFormat: "mp3",
-        VoiceId: voiceId,
-      }))
+      () => requestPollySpeech(text, voiceId)
     );
 
     if (!result.AudioStream) {
